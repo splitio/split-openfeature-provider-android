@@ -12,6 +12,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import io.split.android.client.SplitClient
 import io.split.android.client.SplitFactory
+import io.split.android.client.api.Key
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -157,8 +158,8 @@ class InitializerDelegateTest : BaseMockkTest() {
         val client = mockk<SplitClient>()
         val client2 = mockk<SplitClient>()
         val sdkManager = mockk<SdkDelegate>()
-        coEvery { sdkManager.initialize(any(), any(), "user-1", any()) } returns (factory to client)
-        coEvery { sdkManager.getReadyClient(factory, "user-2", any()) } returns client2
+        coEvery { sdkManager.initialize(any(), any(), Key("user-1"), any()) } returns (factory to client)
+        coEvery { sdkManager.getReadyClient(factory, Key("user-2"), any()) } returns client2
 
         val stateRef = AtomicReference(SplitProviderState())
         val initializer = initializer(stateRef = stateRef, sdkManager = sdkManager)
@@ -166,7 +167,7 @@ class InitializerDelegateTest : BaseMockkTest() {
         initializer.initialize(ctx)
         initializer.onContextSet(ctx, ImmutableContext(targetingKey = "user-2"))
         coVerify(exactly = 1) { sdkManager.initialize(any(), any(), any(), any()) }
-        coVerify(exactly = 1) { sdkManager.getReadyClient(factory, "user-2", any()) }
+        coVerify(exactly = 1) { sdkManager.getReadyClient(factory, Key("user-2"), any()) }
     }
 
     @Test
@@ -179,7 +180,7 @@ class InitializerDelegateTest : BaseMockkTest() {
                 sdkManager.initialize(
                     any(),
                     any(),
-                    "user-1",
+                    Key("user-1"),
                     any()
                 )
             } returns (factory to client)
@@ -208,12 +209,12 @@ class InitializerDelegateTest : BaseMockkTest() {
                 sdkManager.initialize(
                     any(),
                     any(),
-                    "user-1",
+                    Key("user-1"),
                     any()
                 )
             } returns (factory to initialClientForUser1)
-            coEvery { sdkManager.getReadyClient(factory, "user-2", any()) } returns clientForUser2
-            coEvery { sdkManager.getReadyClient(factory, "user-1", any()) } returns newClientForUser1
+            coEvery { sdkManager.getReadyClient(factory, Key("user-2"), any()) } returns clientForUser2
+            coEvery { sdkManager.getReadyClient(factory, Key("user-1"), any()) } returns newClientForUser1
 
             val stateRef = AtomicReference(SplitProviderState())
             val initializer = initializer(stateRef = stateRef, sdkManager = sdkManager)
@@ -226,8 +227,8 @@ class InitializerDelegateTest : BaseMockkTest() {
             initializer.onContextSet(key2, key1) // switch back to user-1 (should fetch new client)
 
             coVerify(exactly = 1) { sdkManager.initialize(any(), any(), any(), any()) }
-            coVerify(exactly = 1) { sdkManager.getReadyClient(factory, "user-2", any()) }
-            coVerify(exactly = 1) { sdkManager.getReadyClient(factory, "user-1", any()) }
+            coVerify(exactly = 1) { sdkManager.getReadyClient(factory, Key("user-2"), any()) }
+            coVerify(exactly = 1) { sdkManager.getReadyClient(factory, Key("user-1"), any()) }
         }
 
     @Test
@@ -240,7 +241,7 @@ class InitializerDelegateTest : BaseMockkTest() {
                 sdkManager.initialize(
                     any(),
                     any(),
-                    "user-1",
+                    Key("user-1"),
                     any()
                 )
             } returns (factory to client)
@@ -267,14 +268,14 @@ class InitializerDelegateTest : BaseMockkTest() {
                 sdkManager.initialize(
                     any(),
                     any(),
-                    "user-1",
+                    Key("user-1"),
                     any()
                 )
             } returns (factory to client)
             coEvery {
                 sdkManager.getReadyClient(
                     factory,
-                    "user-2",
+                    Key("user-2"),
                     any()
                 )
             } throws IllegalStateException("already built")
@@ -298,11 +299,11 @@ class InitializerDelegateTest : BaseMockkTest() {
                 sdkManager.initialize(
                     any(),
                     any(),
-                    "user-1",
+                    Key("user-1"),
                     any()
                 )
             } returns (factory to client)
-            coEvery { sdkManager.getReadyClient(factory, "user-2", any()) } throws RuntimeException(
+            coEvery { sdkManager.getReadyClient(factory, Key("user-2"), any()) } throws RuntimeException(
                 "boom"
             )
 

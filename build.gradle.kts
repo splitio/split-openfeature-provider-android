@@ -115,7 +115,7 @@ afterEvaluate {
     }
 }
 
-val providerVersion = "1.0.0"
+val providerVersion = "1.1.0"
 
 val splitPOM = Action<MavenPom> {
     name.set("Split OpenFeature Provider for Android")

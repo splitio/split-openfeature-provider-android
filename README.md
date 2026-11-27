@@ -16,7 +16,7 @@ Add the Split OpenFeature Provider dependency to your app's `build.gradle.kts` f
 
 ```kotlin
 dependencies {
-    implementation("io.split.openfeature:split-openfeature-android:1.0.0")
+    implementation("io.split.openfeature:split-openfeature-android:1.1.0")
 }
 ```
 
@@ -24,7 +24,7 @@ Or for Groovy DSL (`build.gradle`):
 
 ```groovy
 dependencies {
-    implementation 'io.split.openfeature:split-openfeature-android:1.0.0'
+    implementation 'io.split.openfeature:split-openfeature-android:1.1.0'
 }
 ```
 
@@ -89,6 +89,24 @@ val context = ImmutableContext(
 val client = OpenFeatureAPI.getClient()
 val result = client.getBooleanDetails("premium-feature", false, context)
 ```
+
+#### Bucketing key
+
+Split can bucket on a key other than the targeting key (Split "bucketing key"). Set the reserved `bucketingKey` attribute (a non-blank string) next to the targeting key; the provider then binds the Split client to `Key(targetingKey, bucketingKey)`. The targeting key is still used for targeting rules, segments and individual targets, and `track` keeps using the targeting key only.
+
+```kotlin
+val context = ImmutableContext(
+    targetingKey = "user-123",
+    attributes = mapOf("bucketingKey" to Value.String("account-42"))
+)
+OpenFeatureAPI.setEvaluationContext(context)
+```
+
+- `bucketingKey` **requires a targeting key**: without one (or with an empty one) it is ignored with a warning and the current client is kept.
+- Changing only `bucketingKey` switches to a new Split client, like changing the targeting key. Set it through the evaluation context (`setProvider` initial context or `setEvaluationContext`); an invocation context with a different `bucketingKey` returns `PROVIDER_NOT_READY`, like a different targeting key.
+- `bucketingKey` is reserved: it is **not** forwarded to Split as an attribute.
+- Leading/trailing whitespace is trimmed. A blank or non-string value is ignored with a warning and the targeting key is used alone. Warnings go to the Split SDK logger, so they are visible only with a Split log level of `WARNING` or lower (`SplitClientConfig.builder().logLevel(...)`).
+- The length is not checked by the provider: a value longer than 250 characters is rejected by the Split SDK, and evaluations return the default value (`control`, error code `FLAG_NOT_FOUND`).
 
 ### Observing Provider Events
 

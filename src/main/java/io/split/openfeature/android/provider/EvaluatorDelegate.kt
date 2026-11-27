@@ -137,7 +137,7 @@ internal class DefaultEvaluator(
     private fun evaluateTreatment(
         client: SplitClient, key: String, evaluationContext: EvaluationContext?
     ): SplitResult {
-        val attributes: Map<String, Any?> = evaluationContext?.asObjectMap() ?: emptyMap()
+        val attributes: Map<String, Any?> = BucketingKey.attributes(evaluationContext)
         return client.getTreatmentWithConfig(key, attributes)
     }
 
@@ -160,6 +160,10 @@ internal class DefaultEvaluator(
         // Ensure the active client matches the requested key. To use a different key, caller must setContext first.
         if (currentState.activeKey != requestedKey) {
             throw ProviderNotReadyError("Requested targetingKey ('$requestedKey') differs from active key ('${currentState.activeKey}'). Call setContext first to switch.")
+        }
+        // The bucketing key is bound to the client as well. Its value is never included in the message.
+        if (currentState.activeBucketingKey != BucketingKey.of(evalContext)) {
+            throw ProviderNotReadyError("Requested bucketingKey differs from the active one. Call setContext first to switch.")
         }
 
         return Pair(evalContext, client)

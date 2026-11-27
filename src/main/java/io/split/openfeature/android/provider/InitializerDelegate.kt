@@ -5,6 +5,8 @@ import dev.openfeature.kotlin.sdk.EvaluationContext
 import dev.openfeature.kotlin.sdk.exceptions.OpenFeatureError
 import io.split.android.client.SplitClient
 import io.split.android.client.SplitFactory
+import io.split.android.client.api.Key
+import io.split.android.client.utils.logger.Logger
 import io.split.openfeature.android.provider.EvaluationContextExt.getTrafficType
 import io.split.openfeature.android.provider.EvaluationContextExt.withTrafficType
 import kotlinx.coroutines.sync.Mutex
@@ -28,6 +30,8 @@ internal class DefaultInitializerDelegate(
     private val stateRef: AtomicReference<SplitProviderState>,
     private val config: SplitProvider.Config,
     private val sdkManager: SdkDelegate,
+    /** Warning channel (Split SDK logger, follows the SDK log level). */
+    private val warn: (String) -> Unit = { Logger.w(it) },
 ) : InitializerDelegate {
     private val initMutex = Mutex()
 
@@ -50,11 +54,13 @@ internal class DefaultInitializerDelegate(
                 baseContext
             }
             val targetingKey = requireTargetingKey(ctxToStore)
+            warnIfBucketingKeyIgnored(ctxToStore)
+            val key = BucketingKey.splitKey(targetingKey, ctxToStore)
 
             val (factory, client) = initializeSdkOrThrow(
                 appContext = config.applicationContext,
                 sdkKey = config.sdkKey,
-                targetingKey = targetingKey
+                key = key
             )
 
             stateRef.set(
@@ -63,7 +69,8 @@ internal class DefaultInitializerDelegate(
                     defaultContext = ctxToStore,
                     splitFactory = factory,
                     splitClient = client,
-                    activeKey = targetingKey
+                    activeKey = key.matchingKey(),
+                    activeBucketingKey = key.bucketingKey()
                 )
             )
         }
@@ -88,10 +95,13 @@ internal class DefaultInitializerDelegate(
                 return
             }
 
-            val newKey: String = newContext.getTargetingKey()
-            val oldKey = current.defaultContext?.getTargetingKey()
+            warnIfBucketingKeyIgnored(newContext)
+            val newTargetingKey: String = newContext.getTargetingKey()
+            // The Split key changes when the targeting key or the effective bucketing key changes.
+            val newKey = BucketingKey.splitKey(newTargetingKey, newContext)
+            val boundKey = current.activeKey?.let { Key(it, current.activeBucketingKey) }
 
-            if (newKey.isBlank() || newKey == oldKey) {
+            if (newTargetingKey.isBlank() || newKey == boundKey) {
                 stateRef.set(current.copy(defaultContext = newContext))
                 return
             }
@@ -102,14 +112,15 @@ internal class DefaultInitializerDelegate(
             // Create a new ready client for this key
             val newClient = getReadyClientOrThrow(
                 factory = currentFactory,
-                targetingKey = newKey
+                key = newKey
             )
 
             stateRef.set(
                 current.copy(
                     splitClient = newClient,
                     defaultContext = newContext,
-                    activeKey = newKey
+                    activeKey = newKey.matchingKey(),
+                    activeBucketingKey = newKey.bucketingKey()
                 )
             )
         }
@@ -123,16 +134,21 @@ internal class DefaultInitializerDelegate(
         return ctx?.getTargetingKey() ?: throw OpenFeatureError.ProviderFatalError()
     }
 
+    /** Once per context set (not per evaluation). */
+    private fun warnIfBucketingKeyIgnored(ctx: EvaluationContext?) {
+        BucketingKey.warning(ctx)?.let(warn)
+    }
+
     private suspend fun initializeSdkOrThrow(
         appContext: Context,
         sdkKey: String,
-        targetingKey: String,
+        key: Key,
     ): Pair<SplitFactory, SplitClient> {
         return mapSdkInitializerExceptions {
             sdkManager.initialize(
                 appContext = appContext,
                 sdkKey = sdkKey,
-                targetingKey = targetingKey,
+                key = key,
                 timeoutMs = config.timeoutMs
             )
         }
@@ -140,12 +156,12 @@ internal class DefaultInitializerDelegate(
 
     private suspend fun getReadyClientOrThrow(
         factory: SplitFactory,
-        targetingKey: String,
+        key: Key,
     ): SplitClient {
         return mapSdkInitializerExceptions {
             sdkManager.getReadyClient(
                 factory = factory,
-                targetingKey = targetingKey,
+                key = key,
                 timeoutMs = config.timeoutMs
             )
         }
