@@ -18,20 +18,20 @@ import kotlinx.coroutines.withContext
  */
 internal interface SdkDelegate {
     /**
-     * Build a SplitFactory and obtain a SplitClient for the provided targetingKey, awaiting readiness.
+     * Build a SplitFactory and obtain a SplitClient for the provided key, awaiting readiness.
      * Returns Pair<SplitFactory, SplitClient> when READY. Throws on timeout or failures.
      */
     suspend fun initialize(
         appContext: Context,
         sdkKey: String,
-        targetingKey: String,
+        key: Key,
         timeoutMs: Long?
     ): Pair<SplitFactory, SplitClient>
 
     /**
      * Retrieve a SplitClient for the given key from a SplitFactory and await readiness.
      */
-    suspend fun getReadyClient(factory: SplitFactory, targetingKey: String, timeoutMs: Long?): SplitClient
+    suspend fun getReadyClient(factory: SplitFactory, key: Key, timeoutMs: Long?): SplitClient
 }
 
 internal class SplitSdkDelegate(
@@ -43,7 +43,7 @@ internal class SplitSdkDelegate(
     override suspend fun initialize(
         appContext: Context,
         sdkKey: String,
-        targetingKey: String,
+        key: Key,
         timeoutMs: Long?
     ): Pair<SplitFactory, SplitClient> {
         val factory = injectedFactory ?: withContext(dispatcher) {
@@ -53,22 +53,22 @@ internal class SplitSdkDelegate(
             }
             SplitFactoryBuilder.build(
                 sdkKey,
-                Key(targetingKey),
+                key,
                 configBuilder.build(),
                 appContext
             )
         }
 
-        val client = getReadyClient(factory, targetingKey, timeoutMs)
+        val client = getReadyClient(factory, key, timeoutMs)
         return factory to client
     }
 
     override suspend fun getReadyClient(
         factory: SplitFactory,
-        targetingKey: String,
+        key: Key,
         timeoutMs: Long?
     ): SplitClient {
-        val client: SplitClient = factory.client(Key(targetingKey))
+        val client: SplitClient = factory.client(key)
         val ready = CompletableDeferred<Unit>()
 
         // Register listeners for readiness events.

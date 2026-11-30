@@ -1,2 +1,8 @@
+1.1.0 (Nov 30, 2026)
+- Added support for Split bucketing keys: set `bucketingKey` (non-blank string) on the evaluation context and the provider binds the Split client to Key(targetingKey, bucketingKey). Surrounding whitespace is trimmed. Blank or non-string values are ignored with a warning (Split SDK logger) and the targeting key is used alone. `bucketingKey` requires a targeting key; without one it is ignored with a warning and the current client is kept.
+- A context change that changes only `bucketingKey` now switches to a new Split client, like a targeting key change. Evaluating with a `bucketingKey` different from the one set in the context returns PROVIDER_NOT_READY (call setEvaluationContext first), as for the targeting key.
+- BEHAVIOR CHANGE: `bucketingKey` is now a reserved context attribute and is no longer forwarded to Split as a targeting attribute. Targeting rules on an attribute literally named `bucketingKey` stop matching.
+- BEHAVIOR CHANGE: a `bucketingKey` longer than 250 characters is passed to the Split SDK, which rejects it at evaluation: evaluations return the default value (`control`, FLAG_NOT_FOUND).
+
 1.0.0 (Oct 1, 2025)
 - Initial release. Using OpenFeature Kotlin SDK 0.6.2 and Split SDK 5.4.0

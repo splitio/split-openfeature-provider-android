@@ -12,5 +12,8 @@ internal data class SplitProviderState(
     val defaultContext: EvaluationContext? = null,
     val splitFactory: SplitFactory? = null,
     val splitClient: SplitClient? = null,
+    /** Targeting (matching) key of the bound [splitClient]. */
     val activeKey: String? = null,
+    /** Bucketing key of the bound [splitClient], or null when it was created with the targeting key only. */
+    val activeBucketingKey: String? = null,
 )

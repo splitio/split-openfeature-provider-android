@@ -40,7 +40,7 @@ class SplitSdkDelegateTest : BaseMockkTest() {
         val client = TestHelperClient()
         every { factory.client(any() as Key) } returns client
 
-        val deferred = async { initializer.getReadyClient(factory, "key", timeoutMs = 5_000) }
+        val deferred = async { initializer.getReadyClient(factory, Key("key"), timeoutMs = 5_000) }
         // This allows the SDK event listeners to be attached first
         runCurrent()
         // Simulate SDK READY FROM CACHE
@@ -57,7 +57,7 @@ class SplitSdkDelegateTest : BaseMockkTest() {
         val client = TestHelperClient()
         every { factory.client(any() as Key) } returns client
 
-        val deferred = async { initializer.getReadyClient(factory, "key", timeoutMs = 5_000) }
+        val deferred = async { initializer.getReadyClient(factory, Key("key"), timeoutMs = 5_000) }
         // This allows the SDK event listeners to be attached first
         runCurrent()
         // Simulate SDK READY TIMED OUT
@@ -83,7 +83,7 @@ class SplitSdkDelegateTest : BaseMockkTest() {
             initializer.initialize(
                 appContext = appContext,
                 sdkKey = "sdk-key",
-                targetingKey = "target",
+                key = Key("target"),
                 timeoutMs = 5_000
             )
         }
@@ -110,7 +110,7 @@ class SplitSdkDelegateTest : BaseMockkTest() {
                 initializer.initialize(
                     appContext = appContext,
                     sdkKey = "sdk-key",
-                    targetingKey = "target",
+                    key = Key("target"),
                     timeoutMs = 5_000
                 )
             }
@@ -138,7 +138,7 @@ class SplitSdkDelegateTest : BaseMockkTest() {
 
         every { factory.client(any() as Key) } returns client
 
-        val deferred = async { initializer.getReadyClient(factory, "key", timeoutMs = 5_000) }
+        val deferred = async { initializer.getReadyClient(factory, Key("key"), timeoutMs = 5_000) }
         runCurrent()
 
         val result = deferred.await()
