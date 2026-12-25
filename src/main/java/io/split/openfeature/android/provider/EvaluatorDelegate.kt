@@ -73,7 +73,7 @@ internal class DefaultEvaluator(
         key = key,
         context = context,
         mapper = intMapper,
-        errorMessage = "Error getting String evaluation"
+        errorMessage = "Error getting integer evaluation"
     )
 
     override fun getDoubleEvaluation(
@@ -82,7 +82,7 @@ internal class DefaultEvaluator(
         key = key,
         context = context,
         mapper = doubleMapper,
-        errorMessage = "Error getting String evaluation"
+        errorMessage = "Error getting double evaluation"
     )
 
     override fun getObjectEvaluation(
